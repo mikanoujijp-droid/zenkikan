@@ -1,0 +1,14 @@
+{
+  "name": "学習成果カウンター 全期間",
+  "short_name": "全期間",
+  "description": "学習成果カウンター 全期間（Season 1〜5、2026/9/19〜2027/9/12）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f16",
+  "theme_color": "#0b0f16",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

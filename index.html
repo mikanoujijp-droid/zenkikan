@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>学習成果カウンター 全期間</title>
+<meta name="description" content="Season 1〜5（2026/9/19〜2027/9/12）の短答・論文の処理問題数を通して見る。Season 5の記録もここで行う。">
+<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f16" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="全期間">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+/* Same look as Season 2-4: one phone-width column, 短答=blue, 論文=orange. */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #121722;
+  --muted: #566074;
+  --faint: #98a1b1;
+  --line: #d6dce6;
+  --tanto: #1b63d6;
+  --tanto-soft: #e4eefd;
+  --ronbun: #b85600;
+  --ronbun-soft: #fdecd9;
+  --on-kind: #ffffff;
+  --warn: #c2281c;
+  --shade: rgba(10, 16, 28, .45);
+  --font-body: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-num: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", -apple-system, BlinkMacSystemFont, "Noto Sans JP", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0f16; --surface: #151b26; --ink: #eef2f8; --muted: #9ba6b8; --faint: #5f6a7c; --line: #283246;
+    --tanto: #6aaeff; --tanto-soft: #15294a; --ronbun: #ffa64d; --ronbun-soft: #3c2710; --on-kind: #0b0f16;
+    --warn: #ff8274; --shade: rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b0f16; --surface: #151b26; --ink: #eef2f8; --muted: #9ba6b8; --faint: #5f6a7c; --line: #283246;
+  --tanto: #6aaeff; --tanto-soft: #15294a; --ronbun: #ffa64d; --ronbun-soft: #3c2710; --on-kind: #0b0f16;
+  --warn: #ff8274; --shade: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.4;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.app {
+  max-width: 480px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + 16px)
+           calc(env(safe-area-inset-bottom, 0px) + 28px) calc(env(safe-area-inset-left, 0px) + 16px);
+  display: flex; flex-direction: column; gap: 14px;
+}
+h1, h2, h3, p { margin: 0; }
+button {
+  font: inherit; color: inherit; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;
+}
+button:disabled { cursor: default; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 800; }
+.test-banner { border: 1.5px dashed var(--warn); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+
+/* Header */
+.season { display: flex; flex-direction: column; gap: 2px; padding: 2px 2px 0; }
+.season h1 { font-family: var(--font-num); font-size: 30px; font-weight: 800; line-height: 1.15; }
+.season .period { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 15px; color: var(--muted); font-weight: 600; }
+.season .today-date { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; margin-top: 6px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pill {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 800;
+  border-radius: 999px; padding: 4px 14px; background: var(--ink); color: var(--bg);
+}
+.pill.t { background: var(--tanto); color: var(--on-kind); }
+.pill.r { background: var(--ronbun); color: var(--on-kind); }
+.pill.done { background: transparent; color: var(--faint); border: 1.5px solid var(--line); padding: 3px 13px; }
+
+/* Cards */
+.card { background: var(--surface); border-radius: 18px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.card[data-kind="ronbun"], .edit-row[data-kind="ronbun"] { --kind: var(--ronbun); --kind-soft: var(--ronbun-soft); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chip { align-self: flex-start; background: var(--kind); color: var(--on-kind); font-size: 15px; font-weight: 800; letter-spacing: .12em; padding: 3px 10px 3px 12px; border-radius: 8px; }
+.card-sub { font-size: 13px; font-weight: 700; color: var(--muted); }
+.figures { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.today { display: flex; align-items: baseline; gap: 6px; }
+.today .lbl { font-size: 14px; font-weight: 700; color: var(--muted); }
+.today .num { font-size: 64px; line-height: 1; color: var(--kind); display: inline-block; }
+.today .unit { font-size: 17px; font-weight: 700; color: var(--kind); }
+.total { display: flex; flex-direction: column; align-items: flex-end; padding-bottom: 4px; }
+.total .lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+.total .val { display: flex; align-items: baseline; gap: 3px; }
+.total .num { font-size: 28px; line-height: 1.15; display: inline-block; }
+.total .unit { font-size: 13px; font-weight: 700; color: var(--muted); }
+.row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+.btn { min-height: 54px; border-radius: 14px; border: 1.5px solid transparent; font-family: var(--font-num); font-weight: 800; font-size: 26px; line-height: 1; transition: transform .08s ease; }
+.btn:active:not(:disabled) { transform: scale(.96); }
+.btn:disabled { opacity: .32; }
+.btn.minus { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.plus { background: var(--kind); color: var(--on-kind); }
+.btn.addn { background: var(--kind-soft); color: var(--kind); font-size: 19px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+body[data-s5="post"] #s5Card .today, body[data-s5="post"] #s5Card .row { display: none; }
+
+/* Grand total */
+.grand { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gcard { background: var(--surface); border-radius: 18px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }
+.gcard .glbl { font-size: 13px; font-weight: 800; letter-spacing: .1em; }
+.gcard.t .glbl, .gcard.t .num, .gcard.t .unit { color: var(--tanto); }
+.gcard.r .glbl, .gcard.r .num, .gcard.r .unit { color: var(--ronbun); }
+.gcard .gval { display: flex; align-items: baseline; gap: 3px; flex-wrap: wrap; }
+.gcard .num { font-size: 40px; line-height: 1.05; }
+.gcard .unit { font-size: 15px; font-weight: 700; }
+
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.pop { animation: pop .18s ease-out; }
+
+.sec-title { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .08em; padding: 0 2px; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.main { display: flex; flex-direction: column; gap: 14px; }
+
+/* Season list */
+.list { background: var(--surface); border-radius: 14px; padding: 2px 14px; }
+.srow { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "name t r" "meta t r"; column-gap: 12px; align-items: center; padding: 10px 0; }
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow .sname { grid-area: name; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.srow .now { font-size: 11px; font-weight: 800; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 1px 6px; }
+.srow .smeta { grid-area: meta; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.srow .smeta .src.warn { color: var(--warn); font-weight: 700; }
+.srow .sv { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; }
+.srow .sv b { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 19px; font-weight: 800; margin: 0 1px 0 4px; }
+.srow .sv.t { grid-area: t; color: var(--tanto); }
+.srow .sv.r { grid-area: r; color: var(--ronbun); }
+.srow .sv.off { color: var(--faint); }
+
+/* Monthly */
+.months { background: var(--surface); border-radius: 14px; padding: 4px 14px; }
+.mrow { padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.mrow + .mrow { border-top: 1px solid var(--line); }
+.mtop { display: grid; grid-template-columns: auto 1fr 1fr; align-items: baseline; gap: 10px; }
+.mname { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.mrow.future .mname { color: var(--faint); }
+.mval { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; }
+.mval b { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800; margin: 0 1px 0 4px; }
+.mval.t { color: var(--tanto); }
+.mval.r { color: var(--ronbun); }
+.mrow.future .mval { color: var(--faint); }
+.bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bar { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.bar.t i { background: var(--tanto); }
+.bar.r i { background: var(--ronbun); }
+
+/* Calendar (Season 5) */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-nav h3 { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800; }
+.nav-btn { width: 48px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-size: 18px; font-weight: 800; }
+.nav-btn:disabled { opacity: .3; }
+.wd, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wd span { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.cell { min-height: 48px; border-radius: 10px; padding: 4px 1px 5px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1.5px solid transparent; background: transparent; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.cell .d { font-family: var(--font-num); font-size: 13px; font-weight: 800; }
+.cell .v { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cell .v b { font-family: var(--font-num); font-weight: 800; }
+.cell.active { background: var(--surface); }
+.cell.active .r { color: var(--ronbun); }
+.cell.zero { border: 1.5px dashed var(--line); color: var(--faint); }
+.cell.today { border: 2.5px solid var(--ink); }
+.cell.future { color: var(--faint); min-height: 30px; }
+.cell.future .d { font-weight: 600; }
+.cal-hint { font-size: 12px; color: var(--muted); padding: 0 2px; }
+
+/* Data */
+.data-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ghost { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 15px; }
+.ghost.wide { width: 100%; }
+.note { font-size: 12px; color: var(--muted); padding: 0 2px; line-height: 1.5; }
+.last-backup { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 2px; }
+.last-backup.warn { color: var(--warn); font-weight: 700; }
+.msg { font-size: 13px; color: var(--muted); min-height: 1.4em; padding: 0 2px; white-space: pre-line; }
+.msg.err, .save-warn { color: var(--warn); font-weight: 700; }
+.save-warn { font-size: 13px; padding: 0 2px; }
+
+/* Sheets */
+.overlay { position: fixed; inset: 0; background: var(--shade); z-index: 10; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 11;
+  max-width: 480px; max-height: calc(100vh - 40px); overflow-y: auto; margin: 0 auto;
+  background: var(--surface); border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
+}
+.sheet h3 { font-size: 18px; font-weight: 800; }
+.sheet .sub { font-size: 13px; color: var(--muted); white-space: pre-line; }
+.sheet .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.sheet .solid { min-height: 52px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font-weight: 800; font-size: 17px; }
+.sheet .solid:disabled { opacity: .35; }
+.sheet .ghost { min-height: 52px; font-size: 16px; }
+.field {
+  width: 100%; min-height: 60px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 32px; text-align: center; padding: 6px 10px;
+  -webkit-appearance: none; appearance: none;
+}
+.preview { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.preview.err { color: var(--warn); }
+.edit-row { display: grid; grid-template-columns: 52px 54px 1fr 54px; align-items: center; gap: 8px; }
+.edit-row .name { font-weight: 800; color: var(--kind); font-size: 16px; }
+.edit-row .field { min-height: 54px; font-size: 26px; color: var(--kind); }
+.edit-row .btn { min-height: 54px; }
+.s1-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px 10px; align-items: center; }
+.s1-grid .h { font-size: 13px; font-weight: 800; text-align: center; }
+.s1-grid .h.t { color: var(--tanto); }
+.s1-grid .h.r { color: var(--ronbun); }
+.s1-grid .m { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s1-grid .field { min-height: 50px; font-size: 22px; }
+.s1-grid .field.t { color: var(--tanto); }
+.s1-grid .field.r { color: var(--ronbun); }
+.s1-sum { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } .btn { transition: none; } }
+</style>
+</head>
+<body data-s5="pre">
+<div class="app">
+
+  <p class="test-banner" id="testBanner" hidden></p>
+
+  <header class="season">
+    <h1 id="title">全期間</h1>
+    <p class="period">2026/9/19 → 2027/9/12</p>
+    <p class="today-date" id="todayLabel">今日</p>
+    <p class="pills" id="pills"></p>
+  </header>
+
+  <main class="main">
+
+    <section class="card" data-kind="ronbun" id="s5Card" aria-labelledby="s5Title" hidden>
+      <div class="card-head">
+        <h2 class="chip" id="s5Title">論文</h2>
+        <span class="card-sub" id="s5Sub">Season 5</span>
+      </div>
+      <div class="figures">
+        <p class="today"><span class="lbl">今日</span><span class="num" id="s5Today">0</span><span class="unit">問</span></p>
+        <p class="total"><span class="lbl" id="s5TotalLabel">Season 5累計</span><span class="val"><span class="num" id="s5Total">0</span><span class="unit">問</span></span></p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn minus" data-act="dec" aria-label="論文を1問減らす">－</button>
+        <button type="button" class="btn plus" data-act="inc" aria-label="論文を1問増やす">＋</button>
+        <button type="button" class="btn addn" data-act="add" aria-label="論文に数を入力して加算する">＋数</button>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="grandTitle">
+      <h2 class="sec-title" id="grandTitle">全期間累計</h2>
+      <div class="grand">
+        <div class="gcard t"><span class="glbl">短答</span><span class="gval"><span class="num" id="grandT">0</span><span class="unit">問</span></span></div>
+        <div class="gcard r"><span class="glbl">論文</span><span class="gval"><span class="num" id="grandR">0</span><span class="unit">問</span></span></div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="seasonsTitle">
+      <h2 class="sec-title" id="seasonsTitle">Season別</h2>
+      <div class="list" id="seasons"></div>
+    </section>
+
+    <section class="block" aria-labelledby="monthsTitle">
+      <h2 class="sec-title" id="monthsTitle">月間集計</h2>
+      <div class="months" id="months"></div>
+    </section>
+
+    <section class="block" id="calBlock" aria-labelledby="calTitle" hidden>
+      <h2 class="sec-title">Season 5 の記録</h2>
+      <div class="cal-nav">
+        <button type="button" class="nav-btn" id="prevM" aria-label="前の月">＜</button>
+        <h3 id="calTitle">2027年7月</h3>
+        <button type="button" class="nav-btn" id="nextM" aria-label="次の月">＞</button>
+      </div>
+      <div class="wd" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+      <div class="grid" id="calGrid"></div>
+      <p class="cal-hint">日付をタップすると、その日の記録を修正できます。</p>
+    </section>
+
+    <section class="block" aria-labelledby="dataTitle">
+      <h2 class="sec-title" id="dataTitle">データ</h2>
+      <button type="button" class="ghost wide" id="s1Btn">Season 1 を手入力する</button>
+      <button type="button" class="ghost wide" id="importBtn">Season 2〜4 の記録を読み込む</button>
+      <p class="note">各Seasonアプリの「書き出す」で保存したファイルを選んでください（複数まとめて選べます）。読み込むたびに、そのSeasonの数字が最新のファイルの内容に置き換わります。</p>
+      <input type="file" id="importFile" accept=".json,application/json" multiple hidden>
+      <div class="data-row">
+        <button type="button" class="ghost" id="exportBtn">全期間を書き出す</button>
+        <button type="button" class="ghost" id="restoreBtn">全期間を復元</button>
+      </div>
+      <p class="last-backup" id="lastBackup"></p>
+      <p class="save-warn" id="saveWarn" hidden>この端末では記録を保存できませんでした。アプリを閉じると記録が消えます。</p>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </section>
+
+  </main>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+
+<section class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addTitle" hidden>
+  <h3 id="addTitle">論文に加算</h3>
+  <input class="field" id="addInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" maxlength="2" placeholder="0" aria-label="加算する問題数">
+  <p class="preview" id="addPreview" aria-live="polite"></p>
+  <div class="actions">
+    <button type="button" class="ghost" id="addCancel">やめる</button>
+    <button type="button" class="solid" id="addOk">追加</button>
+  </div>
+</section>
+
+<section class="sheet" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle" hidden>
+  <div>
+    <h3 id="editTitle">7月19日</h3>
+    <p class="sub">数字を書き換えると、その日の値がその数に置き換わります。</p>
+  </div>
+  <div class="edit-row" data-kind="ronbun">
+    <span class="name">論文</span>
+    <button type="button" class="btn minus" data-act="dec" aria-label="論文を1問減らす">－</button>
+    <input class="field" id="editRonbun" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="2" aria-label="論文の問題数">
+    <button type="button" class="btn plus" data-act="inc" aria-label="論文を1問増やす">＋</button>
+  </div>
+  <button type="button" class="solid" id="editClose">閉じる</button>
+</section>
+
+<section class="sheet" id="s1Sheet" role="dialog" aria-modal="true" aria-labelledby="s1Title" hidden>
+  <div>
+    <h3 id="s1Title">Season 1（2026/9/19〜12/31）</h3>
+    <p class="sub">月ごとの合計を入れてください。空欄は0として扱います。</p>
+  </div>
+  <div class="s1-grid" id="s1Grid"></div>
+  <p class="s1-sum" id="s1Sum"></p>
+  <div class="actions">
+    <button type="button" class="ghost" id="s1Cancel">やめる</button>
+    <button type="button" class="solid" id="s1Ok">保存</button>
+  </div>
+</section>
+
+<section class="sheet" id="importSheet" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+  <div>
+    <h3 id="importTitle">読み込みの確認</h3>
+    <p class="sub" id="importSummary"></p>
+  </div>
+  <div class="actions">
+    <button type="button" class="ghost" id="importCancel">やめる</button>
+    <button type="button" class="solid" id="importOk">読み込む</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- Settings ----
+  var SEASONS = [
+    { no: 1, start: '2026-09-19', end: '2026-12-31', months: ['2026-09', '2026-10', '2026-11', '2026-12'] },
+    { no: 2, start: '2027-01-01', end: '2027-02-28', months: ['2027-01', '2027-02'] },
+    { no: 3, start: '2027-03-01', end: '2027-04-30', months: ['2027-03', '2027-04'] },
+    { no: 4, start: '2027-05-01', end: '2027-07-18', months: ['2027-05', '2027-06', '2027-07'] },
+    { no: 5, start: '2027-07-19', end: '2027-09-12', months: ['2027-07', '2027-08', '2027-09'] }
+  ];
+  var ALL_START = '2026-09-19', ALL_END = '2027-09-12';
+  var TANTO_DAY = '2027-07-18';
+  var RONBUN_DAY = '2027-09-11', RONBUN_LAST = '2027-09-12';
+  var ALL_MONTHS = ['2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09'];
+  var IMPORTED = [2, 3, 4];               // seasons read from Season 2-4 app backups
+  var DAY_MAX = { tanto: 999, ronbun: 99 };   // same limits as the Season apps
+  var S1_MAX = { tanto: 99999, ronbun: 9999 }; // Season 1 monthly totals
+  var DAY = 86400000, JST = 9 * 3600000, CUTOFF = 4 * 3600000;
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function S(no) { return SEASONS[no - 1]; }
+
+  // ---- Clock. Test mode: ?date=2027-07-20T01:30 is treated as "now" in Japan time. ----
+  var testParam = null;
+  try { testParam = new URLSearchParams(location.search).get('date'); } catch (e) {}
+  var TEST = testParam !== null, testOffset = 0, testInvalid = false;
+  if (TEST) {
+    var tm = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(testParam);
+    if (tm) testOffset = (Date.UTC(+tm[1], +tm[2] - 1, +tm[3], tm[4] ? +tm[4] : 12, tm[5] ? +tm[5] : 0, tm[6] ? +tm[6] : 0) - JST) - Date.now();
+    else testInvalid = true;
+  }
+  function nowMs() { return Date.now() + testOffset; }
+  function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function wallDate() { return isoDay(nowMs() + JST); }
+  function logicalToday() { return isoDay(nowMs() + JST - CUTOFF); }
+  function wallStamp() { return new Date(nowMs() + JST).toISOString().slice(0, 19) + '+09:00'; }
+  function dayNum(s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY; }
+  function diffDays(a, b) { return dayNum(a) - dayNum(b); }
+  function validDay(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDay(dayNum(s) * DAY) === s; }
+  function inRange(s, se) { return validDay(s) && s >= se.start && s <= se.end; }
+  function wdOf(s) { return WD[new Date(dayNum(s) * DAY).getUTCDay()]; }
+  function fmtDate(s) { return (+s.slice(0, 4)) + '/' + (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) + '（' + wdOf(s) + '）'; }
+  function md(s) { return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)); }
+  function fmt(n) { return n.toLocaleString('ja-JP'); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function currentSeason(today) { for (var i = 0; i < SEASONS.length; i++) if (today >= SEASONS[i].start && today <= SEASONS[i].end) return SEASONS[i].no; return 0; }
+  function s5Phase(today) { return today < S(5).start ? 'pre' : (today > S(5).end ? 'post' : 'in'); }
+
+  // ---- Records (same shape as the Season apps: { 'YYYY-MM-DD': { tanto, ronbun } }) ----
+  function cleanCount(v, max) { return (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max) ? v : null; }
+  function cleanRecords(src, se, strict) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return strict ? null : {};
+    var out = {}, keys = Object.keys(src).sort();
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], r = src[k];
+      var t = r && typeof r === 'object' ? cleanCount(r.tanto === undefined ? 0 : r.tanto, DAY_MAX.tanto) : null;
+      var n = r && typeof r === 'object' ? cleanCount(r.ronbun === undefined ? 0 : r.ronbun, DAY_MAX.ronbun) : null;
+      if (!inRange(k, se) || t === null || n === null) { if (strict) return null; continue; }
+      if (t || n) out[k] = { tanto: t, ronbun: n };
+    }
+    return out;
+  }
+  function recSum(rec, kind, prefix) { var s = 0; for (var k in rec) if (!prefix || k.indexOf(prefix) === 0) s += rec[k][kind] || 0; return s; }
+  function lastDay(rec) { var ks = Object.keys(rec).sort(); return ks.length ? ks[ks.length - 1] : ''; }
+  function dayCount(rec) { return Object.keys(rec).length; }
+
+  // ---- Storage: this app writes one key only. Season 2-4 keys are only read, never written. ----
+  var KEY = TEST ? 'gakushu-counter:zenkikan:test' : 'gakushu-counter:zenkikan:v1';
+  var saveFailed = false;
+  function blank() { return { app: 'gakushu-counter', season: 'all', version: 1, s1: {}, imports: {}, s5: {}, lastExport: null }; }
+  function normalize(d, strict) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, reason: 'バックアップファイルの形式ではありません。' };
+    if (strict && (d.app !== 'gakushu-counter' || d.season !== 'all')) return { ok: false, reason: '全期間アプリのバックアップファイルではありません。' };
+    var out = blank();
+    var s1 = d.s1 && typeof d.s1 === 'object' && !Array.isArray(d.s1) ? d.s1 : {};
+    S(1).months.forEach(function (m) {
+      var r = s1[m];
+      if (!r || typeof r !== 'object') return;
+      var t = cleanCount(r.tanto === undefined ? 0 : r.tanto, S1_MAX.tanto), n = cleanCount(r.ronbun === undefined ? 0 : r.ronbun, S1_MAX.ronbun);
+      if (t !== null && n !== null && (t || n)) out.s1[m] = { tanto: t, ronbun: n };
+    });
+    var im = d.imports && typeof d.imports === 'object' && !Array.isArray(d.imports) ? d.imports : {};
+    IMPORTED.forEach(function (no) {
+      var x = im[no];
+      if (!x || typeof x !== 'object') return;
+      var rec = cleanRecords(x.records, S(no), false);
+      out.imports[no] = { records: rec, importedAt: typeof x.importedAt === 'string' ? x.importedAt : null };
+    });
+    out.s5 = cleanRecords(d.s5, S(5), false);
+    if (typeof d.lastExport === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(d.lastExport)) out.lastExport = d.lastExport;
+    return { ok: true, data: out };
+  }
+  function load() {
+    try { var raw = localStorage.getItem(KEY); if (!raw) return blank(); var res = normalize(JSON.parse(raw), false); return res.ok ? res.data : blank(); }
+    catch (e) { return blank(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); saveFailed = false; } catch (e) { saveFailed = true; }
+  }
+  var data = load();
+
+  // Season 2-4 data written by their own apps, when this browser can see it (PC / same Safari).
+  function liveRecords(no) {
+    try {
+      var raw = localStorage.getItem('gakushu-counter:season' + no + ':v1');
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      var rec = cleanRecords(d && d.records, S(no), false);
+      return dayCount(rec) ? rec : null;
+    } catch (e) { return null; }
+  }
+  // For each of Season 2-4, use whichever copy reaches the later date (tie: the larger total).
+  function sourceOf(no, today) {
+    var live = liveRecords(no), imp = data.imports[no];
+    var impRec = imp ? imp.records : null;
+    var useLive = false;
+    if (live) {
+      if (!impRec) useLive = true;
+      else {
+        var a = lastDay(live), b = lastDay(impRec);
+        useLive = a > b || (a === b && recSum(live, 'tanto') + recSum(live, 'ronbun') >= recSum(impRec, 'tanto') + recSum(impRec, 'ronbun'));
+      }
+    }
+    if (useLive) return { records: live, label: 'この端末の記録', warn: false };
+    if (impRec) {
+      var ld = lastDay(impRec);
+      var stale = today >= S(no).start && ld && ld < (today < S(no).end ? today : S(no).end) && diffDays(today < S(no).end ? today : S(no).end, ld) >= 7;
+      return { records: impRec, label: '取込：' + (ld ? md(ld) + 'までの記録' : '記録なし'), warn: !!stale };
+    }
+    if (today < S(no).start) return { records: {}, label: 'これから', warn: false };
+    return { records: {}, label: '未取込', warn: true };
+  }
+
+  function getS5(date) { var r = data.s5[date]; return r ? (r.ronbun || 0) : 0; }
+  function setS5(date, value) {
+    var v = Math.max(0, Math.min(DAY_MAX.ronbun, Math.floor(Number(value) || 0)));
+    if (v) data.s5[date] = { tanto: 0, ronbun: v }; else delete data.s5[date];
+    save();
+    renderAll();
+  }
+
+  // ---- Elements ----
+  function $(id) { return document.getElementById(id); }
+  var viewMonth = 0, lastToday = null, rendered = false;
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function setNum(el, value) {
+    var s = fmt(value);
+    if (el.textContent === s) return;
+    el.textContent = s;
+    if (rendered && !reduceMotion) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+
+  // ---- Render ----
+  var lastSources = {};
+  function renderAll() {
+    var today = logicalToday();
+    var cur = currentSeason(today);
+    var p5 = s5Phase(today);
+    if (today !== lastToday) {
+      lastToday = today;
+      var i = S(5).months.indexOf(today.slice(0, 7));
+      viewMonth = p5 === 'post' ? S(5).months.length - 1 : (i < 0 ? 0 : i);
+    }
+    document.body.dataset.s5 = p5;
+
+    $('title').textContent = today > ALL_END ? '全期間 終了' : '全期間';
+    $('todayLabel').textContent = '今日 ' + fmtDate(today);
+    var pills = '';
+    if (today < TANTO_DAY) pills += '<span class="pill t">短答まであと' + diffDays(TANTO_DAY, today) + '日</span>';
+    else if (today === TANTO_DAY) pills += '<span class="pill t">短答 本番</span>';
+    else pills += '<span class="pill done">短答 終了</span>';
+    if (today < RONBUN_DAY) pills += '<span class="pill r">論文まであと' + diffDays(RONBUN_DAY, today) + '日</span>';
+    else if (today <= RONBUN_LAST) pills += '<span class="pill r">論文 本番</span>';
+    else pills += '<span class="pill done">論文 終了</span>';
+    $('pills').innerHTML = pills;
+
+    // Per-season sources and totals
+    var src = {};
+    src[1] = { records: null, label: dayCountS1() ? '手入力' : (today < S(1).end ? '12/31以降に手入力' : '未入力'), warn: !dayCountS1() && today > S(1).end };
+    IMPORTED.forEach(function (no) { src[no] = sourceOf(no, today); });
+    src[5] = { records: data.s5, label: today < S(5).start ? 'このアプリで記録（7/19から）' : 'このアプリで記録', warn: false };
+    lastSources = src;
+    function seasonSum(no, kind, prefix) {
+      if (no === 1) { var s = 0; for (var m in data.s1) if (!prefix || m === prefix) s += data.s1[m][kind] || 0; return s; }
+      return recSum(src[no].records, kind, prefix);
+    }
+    function allSum(kind, prefix) { var s = 0; for (var n = 1; n <= 5; n++) s += seasonSum(n, kind, prefix); return s; }
+
+    setNum($('grandT'), allSum('tanto'));
+    setNum($('grandR'), allSum('ronbun'));
+
+    // Season 5 card
+    $('s5Card').hidden = p5 === 'pre';
+    $('calBlock').hidden = p5 === 'pre';
+    if (p5 !== 'pre') {
+      var tv = p5 === 'in' ? getS5(today) : 0;
+      setNum($('s5Today'), tv);
+      setNum($('s5Total'), recSum(data.s5, 'ronbun'));
+      $('s5Sub').textContent = p5 === 'post' ? 'Season 5 終了' : 'Season 5（〜9/12）';
+      $('s5TotalLabel').textContent = p5 === 'post' ? '最終成績（Season 5累計）' : 'Season 5累計';
+      var card = $('s5Card');
+      card.querySelector('[data-act="dec"]').disabled = p5 !== 'in' || tv <= 0;
+      card.querySelector('[data-act="inc"]').disabled = p5 !== 'in' || tv >= DAY_MAX.ronbun;
+      card.querySelector('[data-act="add"]').disabled = p5 !== 'in' || tv >= DAY_MAX.ronbun;
+      renderCalendar(today, p5);
+    }
+
+    // Season list
+    $('seasons').innerHTML = SEASONS.map(function (se) {
+      var t = seasonSum(se.no, 'tanto'), r = seasonSum(se.no, 'ronbun');
+      var noTanto = se.no === 5;
+      return '<div class="srow"><span class="sname">Season ' + se.no + (cur === se.no ? '<span class="now">いま</span>' : '') + '</span>' +
+        '<span class="smeta">' + md(se.start) + '〜' + md(se.end) + '・<span class="src' + (src[se.no].warn ? ' warn' : '') + '">' + src[se.no].label + '</span></span>' +
+        '<span class="sv t' + (noTanto ? ' off' : '') + '">短<b>' + (noTanto ? '—' : fmt(t)) + '</b></span>' +
+        '<span class="sv r">論<b>' + fmt(r) + '</b></span></div>';
+    }).join('');
+
+    // Monthly
+    var mt = {}, mr = {}, maxT = 1, maxR = 1;
+    ALL_MONTHS.forEach(function (m) { mt[m] = allSum('tanto', m); mr[m] = allSum('ronbun', m); maxT = Math.max(maxT, mt[m]); maxR = Math.max(maxR, mr[m]); });
+    var thisMonth = today.slice(0, 7);
+    $('months').innerHTML = ALL_MONTHS.map(function (m) {
+      var fut = m > thisMonth;
+      return '<div class="mrow' + (fut ? ' future' : '') + '"><div class="mtop"><span class="mname">' + (+m.slice(0, 4)) + '年' + (+m.slice(5, 7)) + '月</span>' +
+        '<span class="mval t">短答<b>' + fmt(mt[m]) + '</b>問</span><span class="mval r">論文<b>' + fmt(mr[m]) + '</b>問</span></div>' +
+        (fut ? '' : '<div class="bars" aria-hidden="true"><span class="bar t"><i style="width:' + (mt[m] / maxT * 100).toFixed(1) + '%"></i></span>' +
+        '<span class="bar r"><i style="width:' + (mr[m] / maxR * 100).toFixed(1) + '%"></i></span></div>') + '</div>';
+    }).join('');
+
+    renderBackup();
+    if (editDate) syncEdit(false);
+    rendered = true;
+  }
+  function dayCountS1() { return Object.keys(data.s1).length; }
+
+  function renderCalendar(today, p5) {
+    var se = S(5), ym = se.months[viewMonth];
+    var y = +ym.slice(0, 4), mo = +ym.slice(5, 7) - 1;
+    var first = new Date(Date.UTC(y, mo, 1)).getUTCDay();
+    var days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    $('calTitle').textContent = y + '年' + (mo + 1) + '月';
+    $('prevM').disabled = viewMonth === 0;
+    $('nextM').disabled = viewMonth === se.months.length - 1;
+    var h = '';
+    for (var i = 0; i < first; i++) h += '<div class="cell blank"></div>';
+    for (var d = 1; d <= days; d++) {
+      var ds = ym + '-' + pad(d);
+      if (ds > today || !inRange(ds, se)) { h += '<div class="cell future"><span class="d">' + d + '</span></div>'; continue; }
+      var r = getS5(ds);
+      var cls = r ? 'active' : 'zero';
+      if (p5 === 'in' && ds === today) cls += ' today';
+      h += '<button type="button" class="cell ' + cls + '" data-date="' + ds + '" aria-label="' + (mo + 1) + '月' + d + '日 論文' + r + '問。修正する">' +
+        '<span class="d">' + d + '</span><span class="v r">論 <b>' + r + '</b></span></button>';
+    }
+    $('calGrid').innerHTML = h;
+  }
+
+  function renderBackup() {
+    var el = $('lastBackup');
+    var le = data.lastExport ? data.lastExport.slice(0, 10) : null;
+    el.textContent = le ? '全期間の最終バックアップ：' + md(le) : '全期間の最終バックアップ：まだありません';
+    var hasOwn = dayCountS1() || dayCount(data.s5);
+    el.classList.toggle('warn', !!hasOwn && (!le || diffDays(wallDate(), le) >= 7));
+    $('saveWarn').hidden = !saveFailed;
+  }
+
+  function say(text, isErr) { var m = $('msg'); m.textContent = text; m.classList.toggle('err', !!isErr); }
+
+  // ---- Sheets ----
+  var openSheet = null, opener = null;
+  function showSheet(id) {
+    if (openSheet) hideSheet(true);
+    opener = document.activeElement;
+    openSheet = $(id);
+    $('overlay').hidden = false;
+    openSheet.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function hideSheet(silent) {
+    if (!openSheet) return;
+    var active = document.activeElement;
+    if (active && openSheet.contains(active)) active.blur();
+    openSheet.hidden = true;
+    $('overlay').hidden = true;
+    document.body.style.overflow = '';
+    var wasEdit = openSheet.id === 'editSheet', d = editDate;
+    openSheet = null; editDate = null; addOpen = false; pendingImport = null;
+    if (!silent) {
+      var back = wasEdit && d ? document.querySelector('.cell[data-date="' + d + '"]') : opener;
+      if (back && back.focus && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    opener = null;
+  }
+  $('overlay').addEventListener('click', function () { hideSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openSheet) hideSheet(); });
+  if (window.visualViewport) {
+    var vv = window.visualViewport;
+    var kbUpdate = function () { document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px'); };
+    vv.addEventListener('resize', kbUpdate);
+    vv.addEventListener('scroll', kbUpdate);
+  }
+
+  // ---- Season 5 counter ----
+  var addOpen = false;
+  $('s5Card').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b || b.disabled) return;
+    var today = logicalToday();
+    if (s5Phase(today) !== 'in') { renderAll(); return; }
+    var cur = getS5(today);
+    if (b.dataset.act === 'inc') { if (cur < DAY_MAX.ronbun) setS5(today, cur + 1); }
+    else if (b.dataset.act === 'dec') { if (cur > 0) setS5(today, cur - 1); }
+    else if (b.dataset.act === 'add') { showSheet('addSheet'); addOpen = true; $('addInput').value = ''; updateAddPreview(); $('addInput').focus(); }
+  });
+  function addState() {
+    var today = logicalToday(), cur = getS5(today), n = parseInt($('addInput').value, 10) || 0;
+    return { today: today, cur: cur, n: n, over: cur + n > DAY_MAX.ronbun };
+  }
+  function updateAddPreview() {
+    if (!addOpen) return;
+    var s = addState(), p = $('addPreview');
+    if (s.over) { p.textContent = '1日の上限は' + DAY_MAX.ronbun + '問です。あと' + (DAY_MAX.ronbun - s.cur) + '問まで追加できます。'; p.classList.add('err'); }
+    else { p.textContent = '今日 ' + fmt(s.cur) + '問 → ' + fmt(s.cur + s.n) + '問'; p.classList.remove('err'); }
+    $('addOk').disabled = s.over;
+  }
+  function confirmAdd() {
+    if (!addOpen) return;
+    var s = addState();
+    if (s5Phase(s.today) !== 'in') { hideSheet(); renderAll(); return; }
+    if (s.over) { updateAddPreview(); return; }
+    hideSheet();
+    if (s.n > 0) setS5(s.today, s.cur + s.n);
+  }
+  $('addInput').addEventListener('input', function () { var v = this.value.replace(/\D/g, '').slice(0, 2); if (this.value !== v) this.value = v; updateAddPreview(); });
+  $('addInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); confirmAdd(); } });
+  $('addOk').addEventListener('click', confirmAdd);
+  $('addCancel').addEventListener('click', function () { hideSheet(); });
+
+  // ---- Season 5 calendar edit ----
+  var editDate = null;
+  $('prevM').addEventListener('click', function () { if (viewMonth > 0) { viewMonth--; renderAll(); } });
+  $('nextM').addEventListener('click', function () { if (viewMonth < S(5).months.length - 1) { viewMonth++; renderAll(); } });
+  $('calGrid').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-date]') : null;
+    if (!b) return;
+    var ds = b.dataset.date;
+    if (!inRange(ds, S(5)) || ds > logicalToday()) return;
+    showSheet('editSheet');
+    editDate = ds;
+    $('editTitle').textContent = (+ds.slice(5, 7)) + '月' + (+ds.slice(8, 10)) + '日（' + wdOf(ds) + '）';
+    syncEdit(true);
+    try { $('editClose').focus({ preventScroll: true }); } catch (err) {}
+  });
+  var editInp = $('editRonbun'), editRow = editInp.parentNode;
+  function syncEdit(force) {
+    var cur = getS5(editDate);
+    if (force || document.activeElement !== editInp) editInp.value = String(cur);
+    editRow.querySelector('[data-act="dec"]').disabled = cur <= 0;
+    editRow.querySelector('[data-act="inc"]').disabled = cur >= DAY_MAX.ronbun;
+  }
+  editInp.addEventListener('input', function () {
+    if (!editDate) return;
+    var v = editInp.value.replace(/\D/g, '').slice(0, 2);
+    if (editInp.value !== v) editInp.value = v;
+    setS5(editDate, v === '' ? 0 : parseInt(v, 10));
+  });
+  editInp.addEventListener('focus', function () { try { editInp.select(); } catch (e) {} });
+  editInp.addEventListener('blur', function () { if (editDate) editInp.value = String(getS5(editDate)); });
+  editInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); editInp.blur(); } });
+  editRow.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b || b.disabled || !editDate) return;
+    var next = getS5(editDate) + (b.dataset.act === 'inc' ? 1 : -1);
+    if (next < 0 || next > DAY_MAX.ronbun) return;
+    setS5(editDate, next);
+    editInp.value = String(next);
+  });
+  $('editClose').addEventListener('click', function () { hideSheet(); });
+
+  // ---- Season 1 manual entry (monthly totals) ----
+  $('s1Btn').addEventListener('click', function () {
+    var h = '<span></span><span class="h t">短答</span><span class="h r">論文</span>';
+    S(1).months.forEach(function (m) {
+      var r = data.s1[m] || { tanto: 0, ronbun: 0 };
+      h += '<span class="m">' + (+m.slice(5, 7)) + '月' + (m === '2026-09' ? '<br><small>（19日〜）</small>' : '') + '</span>' +
+        '<input class="field t" data-m="' + m + '" data-k="tanto" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="5" placeholder="0" value="' + (r.tanto || '') + '" aria-label="' + (+m.slice(5, 7)) + '月の短答">' +
+        '<input class="field r" data-m="' + m + '" data-k="ronbun" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="0" value="' + (r.ronbun || '') + '" aria-label="' + (+m.slice(5, 7)) + '月の論文">';
+    });
+    $('s1Grid').innerHTML = h;
+    showSheet('s1Sheet');
+    updateS1Sum();
+  });
+  function readS1() {
+    var out = {};
+    Array.prototype.forEach.call($('s1Grid').querySelectorAll('input'), function (inp) {
+      var m = inp.dataset.m, k = inp.dataset.k;
+      var v = Math.min(S1_MAX[k], parseInt(inp.value, 10) || 0);
+      out[m] = out[m] || { tanto: 0, ronbun: 0 };
+      out[m][k] = v;
+    });
+    return out;
+  }
+  function updateS1Sum() {
+    var o = readS1(), t = 0, r = 0;
+    for (var m in o) { t += o[m].tanto; r += o[m].ronbun; }
+    $('s1Sum').textContent = 'Season 1 合計：短答 ' + fmt(t) + '問／論文 ' + fmt(r) + '問';
+  }
+  $('s1Grid').addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.dataset || !inp.dataset.k) return;
+    var v = inp.value.replace(/\D/g, '').slice(0, inp.dataset.k === 'tanto' ? 5 : 4);
+    if (inp.value !== v) inp.value = v;
+    updateS1Sum();
+  });
+  $('s1Grid').addEventListener('focusin', function (e) { try { e.target.select(); } catch (err) {} });
+  $('s1Ok').addEventListener('click', function () {
+    var o = readS1();
+    data.s1 = {};
+    for (var m in o) if (o[m].tanto || o[m].ronbun) data.s1[m] = o[m];
+    save();
+    hideSheet();
+    renderAll();
+    say('Season 1 を保存しました。');
+  });
+  $('s1Cancel').addEventListener('click', function () { hideSheet(); });
+
+  // ---- Import: Season 2-4 backups (several at once), or a full backup of this app ----
+  var pendingImport = null;
+  var importMode = 'seasons';
+  $('importBtn').addEventListener('click', function () { importMode = 'seasons'; $('importFile').multiple = true; $('importFile').value = ''; $('importFile').click(); });
+  $('restoreBtn').addEventListener('click', function () { importMode = 'all'; $('importFile').multiple = false; $('importFile').value = ''; $('importFile').click(); });
+  function readFile(f) {
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onerror = function () { resolve({ name: f.name, error: 'ファイルを読み込めませんでした。' }); };
+      reader.onload = function () {
+        try { resolve({ name: f.name, json: JSON.parse(String(reader.result)) }); }
+        catch (e) { resolve({ name: f.name, error: 'バックアップ（JSON）ファイルではありません。' }); }
+      };
+      reader.readAsText(f);
+    });
+  }
+  $('importFile').addEventListener('change', function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    if (!files.length) return;
+    Promise.all(files.map(readFile)).then(function (results) {
+      var errors = [], seasons = {}, all = null, lines = [];
+      results.forEach(function (res) {
+        if (res.error) { errors.push(res.name + '：' + res.error); return; }
+        var d = res.json;
+        if (importMode === 'all') {
+          var n = normalize(d, true);
+          if (!n.ok) errors.push(res.name + '：' + n.reason); else all = n.data;
+          return;
+        }
+        var no = d && d.app === 'gakushu-counter' ? d.season : null;
+        if (IMPORTED.indexOf(no) < 0) {
+          errors.push(res.name + '：' + (d && d.season === 'all' ? '全期間のバックアップです。「全期間を復元」から読み込んでください。' : 'Season 2〜4 のバックアップファイルではありません。'));
+          return;
+        }
+        var rec = cleanRecords(d.records, S(no), true);
+        if (!rec) { errors.push(res.name + '：記録の形式が正しくありません。'); return; }
+        // Two files for the same season: keep the one that reaches the later date.
+        if (seasons[no] && lastDay(seasons[no]) >= lastDay(rec)) return;
+        seasons[no] = rec;
+      });
+      if (errors.length && !all && !Object.keys(seasons).length) { say('読み込めませんでした。\n' + errors.join('\n'), true); return; }
+      if (all) {
+        lines.push('全期間アプリの記録（Season 1 の手入力・Season 2〜4 の取込・Season 5）を、このファイルの内容にすべて置き換えます。');
+      } else {
+        IMPORTED.forEach(function (no) {
+          var rec = seasons[no];
+          if (!rec) return;
+          var cur = data.imports[no] ? data.imports[no].records : null;
+          var line = 'Season ' + no + '：' + dayCount(rec) + '日分（' + (lastDay(rec) ? md(lastDay(rec)) + 'まで' : '記録なし') + '）、短答 ' + fmt(recSum(rec, 'tanto')) + '問、論文 ' + fmt(recSum(rec, 'ronbun')) + '問';
+          if (cur && lastDay(cur) > lastDay(rec)) line += '\n　※今取り込んでいるもの（' + md(lastDay(cur)) + 'まで）より古い記録です';
+          lines.push(line);
+        });
+        lines.push('読み込んだSeasonは、今の取込内容と置き換わります。');
+      }
+      if (errors.length) lines.push('読み込めなかったファイル：\n' + errors.join('\n'));
+      showSheet('importSheet');
+      pendingImport = { all: all, seasons: seasons };
+      $('importTitle').textContent = all ? '全期間の記録を復元します' : 'Season の記録を読み込みます';
+      $('importOk').textContent = all ? '置き換える' : '読み込む';
+      $('importSummary').textContent = lines.join('\n');
+      try { $('importCancel').focus({ preventScroll: true }); } catch (e) {}
+    });
+  });
+  $('importOk').addEventListener('click', function () {
+    var p = pendingImport;
+    if (!p) { hideSheet(); return; }
+    var stamp = wallStamp();
+    if (p.all) data = p.all;
+    else for (var no in p.seasons) data.imports[no] = { records: p.seasons[no], importedAt: stamp };
+    hideSheet();
+    save();
+    renderAll();
+    say(p.all ? '復元しました。' : '読み込みました。');
+  });
+  $('importCancel').addEventListener('click', function () { hideSheet(); });
+
+  // ---- Export this app's data ----
+  function exportData() {
+    var stamp = wallStamp();
+    var sortRec = function (rec) { var o = {}; Object.keys(rec).sort().forEach(function (k) { o[k] = rec[k]; }); return o; };
+    var imports = {};
+    for (var no in data.imports) imports[no] = { records: sortRec(data.imports[no].records), importedAt: data.imports[no].importedAt };
+    var out = { app: 'gakushu-counter', season: 'all', version: 1, s1: data.s1, imports: imports, s5: sortRec(data.s5), lastExport: stamp };
+    var json = JSON.stringify(out, null, 2);
+    var name = 'zenkikan_backup_' + stamp.slice(0, 10).replace(/-/g, '') + '.json';
+    function finish() { data.lastExport = stamp; save(); renderAll(); say('書き出しました（' + name + '）。'); }
+    function download() {
+      try {
+        var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
+        finish();
+      } catch (e) { say('書き出せませんでした。', true); }
+    }
+    var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (coarse && navigator.share && navigator.canShare && typeof File === 'function') {
+      var types = ['application/json', 'text/plain'];
+      for (var i = 0; i < types.length; i++) {
+        var file = null;
+        try { file = new File([json], name, { type: types[i] }); } catch (e) { break; }
+        var can = false;
+        try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+        if (!can) continue;
+        navigator.share({ files: [file] }).then(finish, function (err) { if (err && err.name === 'AbortError') say('書き出しをやめました。'); else download(); });
+        return;
+      }
+    }
+    download();
+  }
+  $('exportBtn').addEventListener('click', exportData);
+
+  // ---- Test banner ----
+  if (TEST) {
+    var tb = $('testBanner');
+    tb.hidden = false;
+    tb.textContent = testInvalid
+      ? 'テストモード：日付の指定を読み取れません（例 ?date=2027-07-20T01:30）。現在の日時で表示中。記録は本番と別に保存されます。'
+      : 'テストモード：' + testParam.replace('T', ' ') + ' として表示中。記録は本番と別に保存されます。';
+  }
+
+  // ---- Keep fresh ----
+  function reloadAndRender() { if (!openSheet && !saveFailed) data = load(); renderAll(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) reloadAndRender(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reloadAndRender(); });
+  window.addEventListener('focus', function () { if (!openSheet) renderAll(); });
+  window.addEventListener('storage', function (e) { if (!openSheet && e.key && e.key.indexOf('gakushu-counter:') === 0) { if (e.key === KEY && !saveFailed) data = load(); renderAll(); } });
+  setInterval(function () { if (!openSheet) renderAll(); }, 60000);
+
+  renderAll();
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () { try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {} });
+  }
+})();
+</script>
+</body>
+</html>
